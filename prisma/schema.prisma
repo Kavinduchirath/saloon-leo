@@ -12,4 +12,33 @@ datasource db {
   provider = "postgresql"
 }
 
+enum Role {
+  ADMIN
+  STAFF
+  CUSTOMER
+}
 
+enum Permissions{
+  CREATE_STAFF
+  READ_STAFF
+  DELETE_STAFF
+}
+
+enum Status {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+model User {
+  id String @id @default(uuid())
+  email String @unique
+  firstName String
+  lastname String
+  role Role @default(CUSTOMER) //"ADMIN" , "STAFF" , "CUSTOMER"
+  image String @default("/images/default-user.png")
+  permissions Permissions[] @default([])
+  status Status @default(ACTIVE)
+  createdAT DateTime @default(now())
+  lastLogin DateTime?
+}
