@@ -1,5 +1,6 @@
 import UserRegistrationRequestSchema from "@/dto/userRegistrationRequest";
 import prisma from "@/lib/prisma";
+import bcrypt from "bcryptjs";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(req : NextRequest){
@@ -46,6 +47,9 @@ export async function POST(req : NextRequest){
             )
 
         }
+        
+        // set password hash
+        const passwordHash = await bcrypt.hash(body.password, 12)
 
         await prisma.user.create(
             {
@@ -53,7 +57,7 @@ export async function POST(req : NextRequest){
                     firstName : body.firstName,
                     lastName : body.lastName,
                     email : body.email,
-                    password : body.password
+                    password : passwordHash
                 }
             }
         )
