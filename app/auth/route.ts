@@ -3,6 +3,8 @@ import prisma from "@/lib/prisma";
 import { NextRequest,NextResponse } from "next/server";
 import { Status } from "../generated/prisma/enums";
 import { compare } from "bcryptjs";
+import * as jose from "jose";
+import { permission } from "process";
 
 export async function POST(req:NextRequest) {
     try {
@@ -49,11 +51,47 @@ export async function POST(req:NextRequest) {
         })
     }
 
-    return NextResponse.json({
-        "message":"User Logged in successfully"
+    const userInformation = {
+        id : user.id,
+        email : user.email,
+        firstName : user.firstName,
+        lastName : user.lastName,
+        role : user.role,
+        image : user.image,
+        permission : user.permissions
+    }
+
+    const signature = process.env.JOSE_JWT_SECRET;
+
+    const signatureEncoded = new TextEncoder().encode(signature);
+
+    const token = await new jose.SignJWT(userInformation)
+        .setProtectedHeader({ alg: "HS256" })
+        .setIssuedAt()
+        .setExpirationTime("48h")
+        .sign(signatureEncoded);
+
+    // Create a response with the token and set it as an HTTP-only cookie
+
+    const response = NextResponse.json({
+        "message":"User Logged in successfully",
+        "token":token
     }, {
         status: 200
     })
+
+    response.cookies.set(
+        {
+            name : "auth-token",
+            value : token,
+            httpOnly : true,
+            secure : false,
+            sameSite : "lax",  // set to "strict" or "lax" based on your requirements
+            maxAge : 60 * 60 * 24 * 2 // 2 days
+        }
+    )
+
+    return response
 
 
 }catch (error) {
