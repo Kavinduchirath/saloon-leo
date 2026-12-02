@@ -34,7 +34,8 @@ model User {
   id String @id @default(uuid())
   email String @unique
   firstName String
-  lastname String
+  lastName String
+  password String
   role Role @default(CUSTOMER) //"ADMIN" , "STAFF" , "CUSTOMER"
   image String @default("/images/default-user.png")
   permissions Permissions[] @default([])
