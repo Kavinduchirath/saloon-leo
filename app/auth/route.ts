@@ -52,7 +52,8 @@ export async function POST(req:NextRequest) {
         })
     }
 
-    const userInformation : UserJWTInfo = {
+    const userInformation
+     : UserJWTInfo = {
         id : user.id,
         email : user.email,
         firstName : user.firstName,

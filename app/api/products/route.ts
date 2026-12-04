@@ -6,10 +6,17 @@ import { isHavePermission, UserNotFoundException } from "@/utils/authentication"
 export async function GET(req:NextRequest){
 
     const name = req.nextUrl.searchParams.get("name")
-    console.log(name)
+    // console.log(name)
 
     const authToken = req.cookies.get("auth-token")
     console.log(authToken)
+
+     const userInfomation = await jose.jwtVerify(
+                authToken?.value || "",
+                new TextEncoder().encode(process.env.JOSE_JWT_SECRET)
+            )
+
+    console.log(userInfomation)
 
     return NextResponse.json({
         mesaage:"from get /products/route"

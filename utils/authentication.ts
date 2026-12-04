@@ -12,10 +12,10 @@ export class UserNotFoundException extends Error {
     }
 }
 
-export class UserInformationException extends Error {
+export class InvalidUserInformationException extends Error {
     constructor(message: string) {
         super(message);
-        this.name = "UserInformationException";
+        this.name = "InvalidUserInformationException";
     }
 }
 
@@ -40,7 +40,7 @@ export async function isAuthenticated(request : NextRequest):Promise<boolean>{
     }
 }
 
-export async function getUserInformation(request : NextRequest){
+export async function getUserInformation(request : NextRequest) :Promise<UserJWTInfo>{
 
     if(await isAuthenticated(request)){
         const authToken = request.cookies.get("auth-token")
@@ -50,10 +50,10 @@ export async function getUserInformation(request : NextRequest){
             new TextEncoder().encode(process.env.JOSE_JWT_SECRET)
         )
 
-        const user = UserJWTInfoSchema.parse(userInfomation.payload)
+        const user = UserJWTInfoSchema.safeParse(userInfomation.payload)
 
         if(!user.success){
-            throw new UserInformationException("User information is invalid")
+            throw new InvalidUserInformationException("User information is invalid")
         }else{
             return user.data
         }
@@ -66,7 +66,7 @@ export async function getUserInformation(request : NextRequest){
 
 }
 
-export async function isHavePermission(request : NextRequest , permission : Permissions):Promise<UserJWTInfo>{
+export async function isHavePermission(request : NextRequest , permission : Permissions){
     const user = await getUserInformation(request)
 
     if(user.permissions.includes(Permissions.ALL)){
