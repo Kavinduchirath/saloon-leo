@@ -19,9 +19,18 @@ enum Role {
 }
 
 enum Permissions{
+  ALL
   CREATE_STAFF
   READ_STAFF
   DELETE_STAFF
+  UPDATE_STAFF
+  CREATE_CUSTOMER
+  READ_CUSTOMER
+  DELETE_CUSTOMER
+  UPDATE_CUSTOMER
+  CREATE_PRODUCT
+  MANAGE_PRODUCT
+  READ_PRODUCT
 }
 
 enum Status {
@@ -31,7 +40,7 @@ enum Status {
 }
 
 model User {
-  id String @id @default(uuid())
+  id String @id @default(uuid()) 
   email String @unique
   firstName String
   lastName String

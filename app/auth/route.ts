@@ -4,7 +4,8 @@ import { NextRequest,NextResponse } from "next/server";
 import { Status } from "../generated/prisma/enums";
 import { compare } from "bcryptjs";
 import * as jose from "jose";
-import { permission } from "process";
+// import { permission } from "process";
+import { UserJWTInfo } from "@/dto/userJWTInfo";
 
 export async function POST(req:NextRequest) {
     try {
@@ -51,14 +52,14 @@ export async function POST(req:NextRequest) {
         })
     }
 
-    const userInformation = {
+    const userInformation : UserJWTInfo = {
         id : user.id,
         email : user.email,
         firstName : user.firstName,
         lastName : user.lastName,
         role : user.role,
         image : user.image,
-        permission : user.permissions
+        permissions : user.permissions
     }
 
     const signature = process.env.JOSE_JWT_SECRET;
@@ -75,7 +76,7 @@ export async function POST(req:NextRequest) {
 
     const response = NextResponse.json({
         "message":"User Logged in successfully",
-        "token":token
+        "user" : userInformation,
     }, {
         status: 200
     })
@@ -93,10 +94,9 @@ export async function POST(req:NextRequest) {
 
     return response
 
-
 }catch (error) {
         return NextResponse.json({
-            "message":"Error creating user"
+            "message":"Error logging in user"
         }, {
             status: 500
         })
