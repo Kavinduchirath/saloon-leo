@@ -26,14 +26,6 @@ const UserJWTInfoSchema = z.object(
         exp : z.number({
             error : "Invalid expiration time"
         }).optional(),
-
-        password : z.string(
-            {
-                error : "Invalid password"
-            }
-        ).min(1, {
-            error : "Please provide a password"
-        })
     }
 )
 
