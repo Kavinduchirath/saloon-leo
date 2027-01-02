@@ -12,6 +12,7 @@ import { getPaginationInfo, PaginationException } from "@/lib/pagination";
 import { equal } from "assert";
 
 export async function GET(req:NextRequest){
+
     try{
     const {pageSize, pageNumber} = getPaginationInfo(req)
 
@@ -26,7 +27,7 @@ export async function GET(req:NextRequest){
 
     if(isPermitted){
         statusFilter = {
-            status : ProductStatus.DELETED
+            not : ProductStatus.DELETED
         }
     }
 
@@ -44,7 +45,9 @@ export async function GET(req:NextRequest){
         skip : skip,
         take : pageSize,
         where : {
-            status : statusFilter
+            status : {
+                ...statusFilter
+            }
         }
     })
 
@@ -71,6 +74,8 @@ export async function GET(req:NextRequest){
         mesaage:"from get /products/route",
         products : products,
         paginationInfo : paginationInfo
+    },{
+        status : 200
     });
 
     }catch(error){
@@ -136,16 +141,7 @@ export async function POST(req:NextRequest){
             }
         })
 
-        return NextResponse.json({
-            message : "Product created successfully",
-            product : createdProduct
-        },
-        {
-            status : 201
-        });
-
         //associate media with product
-
         for(let i = 0; i < productCreationRequest.mediaIDs.length; i++){
             const ifExists = await prisma.media.findUnique({
                 where : {
@@ -156,7 +152,7 @@ export async function POST(req:NextRequest){
             if(ifExists == null){
                 continue
             }
-            
+
             await prisma.productMediaRecord.create({
                 data : {
                     productId : createdProduct.id,
@@ -164,6 +160,8 @@ export async function POST(req:NextRequest){
                     index : i
                 },
             });
+
+            console.log(`Media with ID ${productCreationRequest.mediaIDs[i]} associated with product ${createdProduct.id}`);
         }
 
         return NextResponse.json({

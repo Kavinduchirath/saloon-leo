@@ -13,6 +13,7 @@ export type PaginationRequestInfoType = {
 };
 
 export function getPaginationInfo(req:NextRequest): PaginationRequestInfoType{
+    
     const pageSizeInString = req.nextUrl.searchParams.get("pageSize") || "10"
     const pageNumberInString = req.nextUrl.searchParams.get("pageNumber") || "1"
 
