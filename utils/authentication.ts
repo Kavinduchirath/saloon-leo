@@ -67,6 +67,11 @@ export async function getUserInformation(request : NextRequest) :Promise<UserJWT
 }
 
 export async function isHavePermission(request : NextRequest , permission : Permissions){
+    
+    if(!await isAuthenticated(request)){
+        return false
+    }
+    
     const user = await getUserInformation(request)
 
     if(user.permissions.includes(Permissions.ALL)){
@@ -101,6 +106,10 @@ export async function isStaffUser(request : NextRequest){
 }
 
 export async function isCustomerUser(request : NextRequest){
+
+    if(await isAuthenticated(request)){
+        return false
+    }
     
     const user = await getUserInformation(request)
 

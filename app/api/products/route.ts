@@ -8,33 +8,87 @@ import { Prisma } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
 import productCreationRequest from "@/dto/productCreationRequest";
 import ProductUpdateRequestSchema from "@/dto/productUpdateRequest";
+import { getPaginationInfo, PaginationException } from "@/lib/pagination";
+import { equal } from "assert";
 
 export async function GET(req:NextRequest){
+    try{
+    const {pageSize, pageNumber} = getPaginationInfo(req)
 
-    const products = await prisma.product.findMany({
-        // status != "DELETED"
-        where : {
-            status : {
-                not : ProductStatus.DELETED
-            }
+    const isPermitted = await isHavePermission(req, Permissions.MANAGE_PRODUCT)
+
+    // show not deleted products only
+    // is not permitted show only active products
+
+    let statusFilter : any= {
+        equals : ProductStatus.ACTIVE
+    }
+
+    if(isPermitted){
+        statusFilter = {
+            status : ProductStatus.DELETED
+        }
+    }
+
+    const count = await prisma.product.count({
+        where :{
+            status : statusFilter
         }
     })
 
-    const name = req.nextUrl.searchParams.get("name")
+    const totalPages = Math.ceil(count / pageSize)
+    const skip = (pageNumber - 1) * pageSize
 
-    const authToken = req.cookies.get("auth-token")
-    console.log(authToken)
+    const products = await prisma.product.findMany({
+        // status != "DELETED"
+        skip : skip,
+        take : pageSize,
+        where : {
+            status : statusFilter
+        }
+    })
 
-    const userInfomation = await jose.jwtVerify(
-                authToken?.value || "",
-                new TextEncoder().encode(process.env.JOSE_JWT_SECRET)
-            )
+    // const name = req.nextUrl.searchParams.get("name")
 
-    console.log(userInfomation)
+    // const authToken = req.cookies.get("auth-token")
+    // console.log(authToken)
+
+    // const userInfomation = await jose.jwtVerify(
+    //             authToken?.value || "",
+    //             new TextEncoder().encode(process.env.JOSE_JWT_SECRET)
+    //         )
+
+    // console.log(userInfomation)
+
+    const paginationInfo ={
+        totaItems : count,
+        totalPages : totalPages,
+        currentPage : pageNumber,
+        pageSize : pageSize
+    }
 
     return NextResponse.json({
-        mesaage:"from get /products/route"
-    })
+        mesaage:"from get /products/route",
+        products : products,
+        paginationInfo : paginationInfo
+    });
+
+    }catch(error){
+        if(error instanceof PaginationException){
+            return NextResponse.json({
+                message : error.message
+            }, {
+                status : 400
+            })
+        }
+
+        return NextResponse.json({
+            message : "Internal server error"
+        }, {
+            status : 500
+        })
+    }
+    
 }
 
 // if user has create all products
@@ -79,7 +133,6 @@ export async function POST(req:NextRequest){
                 countdown : productCreationRequest.countdown,
                 category : productCreationRequest.category|| "",
                 brand : productCreationRequest.brand,
-                mediaIDs : productCreationRequest.mediaIDs
             }
         })
 
@@ -89,30 +142,30 @@ export async function POST(req:NextRequest){
         },
         {
             status : 201
-        }
-        )
+        });
 
         //associate media with product
+
         for(let i = 0; i < productCreationRequest.mediaIDs.length; i++){
             const ifExists = await prisma.media.findUnique({
                 where : {
                     id : productCreationRequest.mediaIDs[i]
-                }
+                },
             })
 
             if(ifExists == null){
                 continue
             }
+            
             await prisma.productMediaRecord.create({
                 data : {
                     productId : createdProduct.id,
                     mediaId : productCreationRequest.mediaIDs[i],
                     index : i
-                }
-            })
+                },
+            });
         }
 
-        
         return NextResponse.json({
             message : "Product created successfully",
             product : createdProduct
